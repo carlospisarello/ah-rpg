@@ -1,7 +1,9 @@
 import {
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
   Card,
   CardContent,
-  CardHeader,
   Button,
   IconButton,
   Select,
@@ -14,6 +16,8 @@ import {
 import OBR from "@owlbear-rodeo/sdk";
 import { DiceIcon as DiceIconNative } from "./icons/Dice";
 import CloseIcon from "@mui/icons-material/Close";
+import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
+import { ExpandMore } from "@mui/icons-material";
 import type { Character, GameState, Player } from "../types";
 import {
   GM_ASSIGNEE,
@@ -32,6 +36,11 @@ import { useCharacterCounter } from "../hooks/useCharacterCounter";
 interface CharacterItemProps {
   character: Character;
   gameState: GameState;
+  drag?: {
+    isDragging: boolean;
+    onDragStart: () => void;
+    onDragEnd: () => void;
+  };
 }
 
 const FAB_SX = { width: 25, height: 25, minHeight: 25 };
@@ -48,7 +57,11 @@ function getAssigneeLabel(
   return players.find((p) => p.id === assigneeId)?.name || "Unknown";
 }
 
-export function CharacterItem({ character, gameState }: CharacterItemProps) {
+export function CharacterItem({
+  character,
+  gameState,
+  drag,
+}: CharacterItemProps) {
   const { counterData, applyUpdates } = useCharacterCounter(character);
 
   const { isGM, players } = gameState;
@@ -184,7 +197,9 @@ export function CharacterItem({ character, gameState }: CharacterItemProps) {
   const isHorrorDie = (index: number) => index < counterData.horrorLimit;
 
   const firstRowSize =
-    counterData.limit >= 7 ? Math.ceil(counterData.limit / 2) : counterData.limit;
+    counterData.limit >= 7
+      ? Math.ceil(counterData.limit / 2)
+      : counterData.limit;
   const diceRows =
     counterData.limit >= 7
       ? [firstRowSize, counterData.limit - firstRowSize]
@@ -196,205 +211,236 @@ export function CharacterItem({ character, gameState }: CharacterItemProps) {
   };
 
   return (
-    <Card variant="outlined">
-      <CardHeader
-        sx={{ paddingBottom: 0, "& .MuiCardHeader-content": { minWidth: 0 } }}
-        title={
-          <CharacterName
-            name={character.name}
-            itemText={character.itemText}
-            imageUrl={character.imageUrl}
-            isGM={isGM}
-            counterData={counterData}
-            onToggleVisibility={handleVisibility}
-            // Disabled if both the counter and the item are invisible
-            isVisibilityButtonDisabled={
-              !character.visible && !counterData.visible
-            }
-            isCharacterHidden={!character.visible || !counterData.visible}
-            onCenterOnCharacter={handleCenterOnCharacter}
-          />
-        }
-      />
-      <CardContent
-        sx={(theme) => ({ paddingBottom: `${theme.spacing(2)} !important` })}
+    <div>
+      <Accordion
+        variant="outlined"
+        sx={{ opacity: drag?.isDragging ? 0.5 : 1 }}
       >
-        <Stack spacing={2} justifyContent="center">
-          {/* Control Buttons */}
-          {canInteract && (
-            <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap">
-              <Stack direction="row" spacing={1} flexGrow={1}>
-                <IconButton
-                  color="secondary"
-                  onClick={handleHorrorLimitReset}
-                  aria-label="Reset horror limit"
-                >
-                  <HorrorIcon />
-                </IconButton>
-                <ButtonGroup
-                  size="small"
-                  variant="contained"
-                  fullWidth
-                  color="secondary"
-                >
-                  <Button
-                    disabled={counterData.horrorLimit === 0}
-                    onClick={handleHorrorLimitDecrement}
-                    aria-label="Decrease horror limit"
-                  >
-                    −
-                  </Button>
-                  <Button
-                    disabled={counterData.horrorLimit >= counterData.limit}
-                    onClick={handleHorrorLimitIncrement}
-                    aria-label="Increase horror limit"
-                  >
-                    +
-                  </Button>
-                </ButtonGroup>
-              </Stack>
-              <Stack direction="row" spacing={1} flexGrow={1}>
-                <IconButton
-                  color="error"
-                  onClick={handleDamageReset}
-                  aria-label="Reset damage"
-                >
-                  <DamageIcon />
-                </IconButton>
-                <ButtonGroup
-                  size="small"
-                  variant="contained"
-                  fullWidth
-                  color="error"
-                >
-                  <Button
-                    disabled={counterData.damage === 0}
-                    onClick={handleDamageDecrement}
-                    aria-label="Decrease damage"
-                  >
-                    −
-                  </Button>
-                  <Button
-                    disabled={counterData.damage >= counterData.limit}
-                    onClick={handleDamageIncrement}
-                    aria-label="Increase damage"
-                  >
-                    +
-                  </Button>
-                </ButtonGroup>
-              </Stack>
-              <Stack direction="row" spacing={1} flexGrow={1}>
-                <IconButton
-                  onClick={handleUsedReset}
-                  color="primary"
-                  disabled={counterData.used.length === 0}
-                  aria-label="Reset spent dice"
-                >
-                  <DiceIcon />
-                </IconButton>
-                <ButtonGroup
-                  size="small"
-                  variant="contained"
-                  fullWidth
-                  color="primary"
-                >
-                  <Button
-                    onClick={handleLimitDecrement}
-                    disabled={counterData.limit <= 1}
-                    aria-label="Decrease dice"
-                  >
-                    −
-                  </Button>
-                  <Button
-                    onClick={handleLimitIncrement}
-                    aria-label="Increase dice"
-                  >
-                    +
-                  </Button>
-                </ButtonGroup>
-              </Stack>
-            </Stack>
-          )}
-
-          {/* Dice Display */}
-          <Stack spacing={2}>
-            {diceRows.map((rowSize, rowIndex) => (
-              <Stack key={rowIndex} direction="row" justifyContent="space-evenly">
-                {Array.from({ length: rowSize }, (_, columnIndex) => {
-                  const i = rowIndex * firstRowSize + columnIndex;
-                  const DieIcon =
-                    isDamagedDie(i) || counterData.used.includes(i)
-                      ? CloseIcon
-                      : DiceIconNative;
-                  return (
-                    <Fab
-                      key={i}
-                      onClick={() => !isDamagedDie(i) && handleUsedToggle(i)}
-                      sx={DIE_FAB_SX}
-                      color={isDamagedDie(i) ? "error" : "primary"}
-                      aria-label={`Toggle die ${i + 1}`}
-                      aria-pressed={counterData.used.includes(i)}
-                    >
-                      <DieIcon
-                        sx={DIE_ICON_SX}
-                        color={isHorrorDie(i) ? "secondary" : "inherit"}
-                      />
-                    </Fab>
-                  );
-                })}
-              </Stack>
-            ))}
+        <AccordionSummary
+          expandIcon={<ExpandMore />}
+          draggable={!!drag}
+          onDragStart={
+            drag
+              ? (e) => {
+                  e.stopPropagation();
+                  e.dataTransfer.setData("text/plain", character.name);
+                  e.dataTransfer.effectAllowed = "move";
+                  drag.onDragStart();
+                }
+              : undefined
+          }
+          onDragEnd={
+            drag
+              ? (e) => {
+                  e.stopPropagation();
+                  drag.onDragEnd();
+                }
+              : undefined
+          }
+        >
+          <Stack
+            direction="row"
+            spacing={1}
+            alignItems="center"
+            sx={{ width: "100%", marginRight: 2 }}
+          >
+            {drag && <DragIndicatorIcon sx={{ cursor: "grab" }} />}
+            <CharacterName
+              name={character.name}
+              itemText={character.itemText}
+              imageUrl={character.imageUrl}
+              isGM={isGM}
+              counterData={counterData}
+              onToggleVisibility={handleVisibility}
+              // Disabled if both the counter and the item are invisible
+              isVisibilityButtonDisabled={
+                !character.visible && !counterData.visible
+              }
+              isCharacterHidden={!character.visible || !counterData.visible}
+              onCenterOnCharacter={handleCenterOnCharacter}
+            />
           </Stack>
+        </AccordionSummary>
+        <AccordionDetails sx={{ paddingTop: 0 }}>
+          <Stack spacing={2} justifyContent="center">
+            {/* Control Buttons */}
+            {canInteract && (
+              <Stack
+                direction="row"
+                gap={1}
+                alignItems="center"
+                flexWrap={"wrap"}
+              >
+                <Stack direction="row" spacing={1} flexGrow={1}>
+                  <IconButton
+                    color="secondary"
+                    onClick={handleHorrorLimitReset}
+                    aria-label="Reset horror limit"
+                    title="Reset horror limit"
+                  >
+                    <HorrorIcon />
+                  </IconButton>
+                  <ButtonGroup
+                    size="small"
+                    variant="contained"
+                    fullWidth
+                    color="secondary"
+                  >
+                    <Button
+                      disabled={counterData.horrorLimit === 0}
+                      onClick={handleHorrorLimitDecrement}
+                    >
+                      −
+                    </Button>
+                    <Button
+                      disabled={counterData.horrorLimit >= counterData.limit}
+                      onClick={handleHorrorLimitIncrement}
+                    >
+                      +
+                    </Button>
+                  </ButtonGroup>
+                </Stack>
+                <Stack direction="row" spacing={1} flexGrow={1}>
+                  <IconButton
+                    color="error"
+                    onClick={handleDamageReset}
+                    aria-label="Heal all damage"
+                    title="Heal all damage"
+                  >
+                    <DamageIcon />
+                  </IconButton>
+                  <ButtonGroup
+                    size="small"
+                    variant="contained"
+                    fullWidth
+                    color="error"
+                  >
+                    <Button
+                      disabled={counterData.damage === 0}
+                      onClick={handleDamageDecrement}
+                    >
+                      −
+                    </Button>
+                    <Button
+                      disabled={counterData.damage >= counterData.limit}
+                      onClick={handleDamageIncrement}
+                    >
+                      +
+                    </Button>
+                  </ButtonGroup>
+                </Stack>
+                <Stack direction="row" spacing={1} flexGrow={1}>
+                  <IconButton
+                    onClick={handleUsedReset}
+                    color="primary"
+                    disabled={counterData.used.length === 0}
+                    aria-label="Refill dice"
+                    title="Refill dice"
+                  >
+                    <DiceIcon />
+                  </IconButton>
+                  <ButtonGroup
+                    size="small"
+                    variant="contained"
+                    fullWidth
+                    color="primary"
+                  >
+                    <Button
+                      onClick={handleLimitDecrement}
+                      disabled={counterData.limit <= 1}
+                    >
+                      −
+                    </Button>
+                    <Button onClick={handleLimitIncrement}>+</Button>
+                  </ButtonGroup>
+                </Stack>
+              </Stack>
+            )}
 
-          {/* Assignment Section */}
-          {isGM && (
-            <Select
-              value={counterData.group}
-              onChange={(e) => handleGroupChange(Number(e.target.value))}
-              size="small"
-              inputProps={{ "aria-label": "Character group" }}
-            >
-              {getAllGroups(
-                gameState.scene.customGroups,
-                gameState.scene.deletedGroups,
-              ).map((group) => (
-                <MenuItem key={group.id} value={group.id}>
-                  <Stack direction="row" spacing={1} alignItems="center">
-                    {renderGroupIcon(group)}
-                    <span>{getGroupName(group, gameState.groupNames)}</span>
-                  </Stack>
-                </MenuItem>
+            {/* Dice Display */}
+            <Stack spacing={2}>
+              {diceRows.map((rowSize, rowIndex) => (
+                <Stack
+                  key={rowIndex}
+                  direction="row"
+                  justifyContent="space-evenly"
+                >
+                  {Array.from({ length: rowSize }, (_, columnIndex) => {
+                    const i = rowIndex * firstRowSize + columnIndex;
+                    const DieIcon =
+                      isDamagedDie(i) || counterData.used.includes(i)
+                        ? CloseIcon
+                        : DiceIconNative;
+                    return (
+                      <Fab
+                        key={i}
+                        onClick={() => !isDamagedDie(i) && handleUsedToggle(i)}
+                        sx={DIE_FAB_SX}
+                        color={isDamagedDie(i) ? "error" : "primary"}
+                        aria-label={`Toggle die ${i + 1}`}
+                        aria-pressed={counterData.used.includes(i)}
+                      >
+                        <DieIcon
+                          sx={DIE_ICON_SX}
+                          color={isHorrorDie(i) ? "secondary" : "inherit"}
+                        />
+                      </Fab>
+                    );
+                  })}
+                </Stack>
               ))}
-            </Select>
-          )}
-          {/* Unassigned characters always belong to the GM, so there's nothing to choose */}
-          {isGM && counterData.group !== UNASSIGNED_GROUP_ID && (
-            <Select
-              value={counterData.assignedTo}
-              onChange={(e) => handleAssignmentChange(e.target.value)}
-              size="small"
-              inputProps={{ "aria-label": "Character assignee" }}
-            >
-              <MenuItem value={GM_ASSIGNEE}>GM</MenuItem>
-              {players.map((player) => (
-                <MenuItem key={player.id} value={player.id}>
-                  {player.name}
-                </MenuItem>
-              ))}
-            </Select>
-          )}
-          {!isGM && (
-            <Typography variant="caption" sx={{ color: "text.secondary" }}>
-              Assigned to:{" "}
-              {getAssigneeLabel(
-                counterData.assignedTo,
-                currentPlayerId,
-                players,
-              )}
-            </Typography>
-          )}
-        </Stack>
-      </CardContent>
-    </Card>
+            </Stack>
+
+            {/* Assignment Section */}
+            {isGM && (
+              <Select
+                value={counterData.group}
+                onChange={(e) => handleGroupChange(Number(e.target.value))}
+                size="small"
+                inputProps={{ "aria-label": "Character group" }}
+              >
+                {getAllGroups(
+                  gameState.scene.customGroups,
+                  gameState.scene.deletedGroups,
+                ).map((group) => (
+                  <MenuItem key={group.id} value={group.id}>
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      {renderGroupIcon(group)}
+                      <span>{getGroupName(group, gameState.groupNames)}</span>
+                    </Stack>
+                  </MenuItem>
+                ))}
+              </Select>
+            )}
+            {/* Unassigned characters always belong to the GM, so there's nothing to choose */}
+            {isGM && counterData.group !== UNASSIGNED_GROUP_ID && (
+              <Select
+                value={counterData.assignedTo}
+                onChange={(e) => handleAssignmentChange(e.target.value)}
+                size="small"
+                inputProps={{ "aria-label": "Character assignee" }}
+              >
+                <MenuItem value={GM_ASSIGNEE}>GM</MenuItem>
+                {players.map((player) => (
+                  <MenuItem key={player.id} value={player.id}>
+                    {player.name}
+                  </MenuItem>
+                ))}
+              </Select>
+            )}
+            {!isGM && (
+              <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                Assigned to:{" "}
+                {getAssigneeLabel(
+                  counterData.assignedTo,
+                  currentPlayerId,
+                  players,
+                )}
+              </Typography>
+            )}
+          </Stack>
+        </AccordionDetails>
+      </Accordion>
+    </div>
   );
 }

@@ -17,10 +17,13 @@ const mocks = {
     export const jsxs = jsx;
   `,
   "@mui/material": `
-    export const Card = "Card", CardContent = "CardContent", CardHeader = "CardHeader",
+    export const Accordion = "Accordion", AccordionSummary = "AccordionSummary",
+      AccordionDetails = "AccordionDetails", Card = "Card", CardContent = "CardContent",
       Button = "Button", IconButton = "IconButton", Select = "Select", MenuItem = "MenuItem",
       Typography = "Typography", ButtonGroup = "ButtonGroup", Stack = "Stack", Fab = "Fab";
   `,
+  "@mui/icons-material": `export const ExpandMore = "ExpandMore";`,
+  "@mui/icons-material/DragIndicator": `export default "DragIndicator";`,
   "@owlbear-rodeo/sdk": `export default {};`,
   "./icons/Dice": `export const DiceIcon = "DiceIconNative";`,
   "@mui/icons-material/Close": `export default "CloseIcon";`,
@@ -82,7 +85,9 @@ function renderDice(limit, changes = {}) {
     character: { id: "character", visible: true },
     gameState: { isGM: false, players: [], currentPlayer: { id: "player" } },
   });
-  const mainStack = tree.props.children[1].props.children;
+  const accordion = tree.props.children;
+  const details = accordion.props.children[1];
+  const mainStack = details.props.children;
   const diceStack = mainStack.props.children[1];
   return { tree, diceStack, rows: diceStack.props.children, updates };
 }
@@ -105,9 +110,11 @@ test("dice stay in one row below seven and split evenly into two rows from seven
   }
 });
 
-test("the card header allows the character name to shrink", () => {
+test("the accordion summary allows the character name to use available width", () => {
   const { tree } = renderDice(1);
-  assert.equal(tree.props.children[0].props.sx["& .MuiCardHeader-content"].minWidth, 0);
+  const summary = tree.props.children.props.children[0];
+  const summaryStack = summary.props.children;
+  assert.equal(summaryStack.props.sx.width, "100%");
 });
 
 test("dice in both rows retain their original state and click indices", async () => {

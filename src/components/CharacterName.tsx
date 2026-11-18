@@ -39,9 +39,7 @@ export function CharacterName({
         "& .avatar-image": {
           transition: "filter 0.15s",
           // Hidden characters are shown in greyscale and darkened
-          filter: isCharacterHidden
-            ? "grayscale(1) brightness(0.5)"
-            : "none",
+          filter: isCharacterHidden ? "grayscale(1) brightness(0.5)" : "none",
         },
       }}
     />
@@ -53,6 +51,8 @@ export function CharacterName({
       spacing={2}
       alignItems="center"
       justifyContent="space-between"
+      sx={{ width: "100%" }}
+      mr={2}
     >
       <Stack
         direction="row"
@@ -63,7 +63,10 @@ export function CharacterName({
       >
         {isGM ? (
           <ButtonBase
-            onClick={onToggleVisibility}
+            onClick={(event) => {
+              event.stopPropagation();
+              onToggleVisibility();
+            }}
             disabled={isVisibilityButtonDisabled}
             aria-label={isCharacterHidden ? "Show character" : "Hide character"}
             title={isCharacterHidden ? "Show character" : "Hide character"}
@@ -109,7 +112,10 @@ export function CharacterName({
             type="button"
             variant="h6"
             noWrap
-            onClick={onCenterOnCharacter}
+            onClick={(event) => {
+              event.stopPropagation();
+              onCenterOnCharacter();
+            }}
             disabled={!isGM && isCharacterHidden}
             sx={{
               minWidth: 0,
@@ -128,7 +134,7 @@ export function CharacterName({
           </Typography>
           {itemText && (
             <Typography
-              variant="subtitle2"
+              variant="caption"
               noWrap
               sx={{ minWidth: 0 }}
               title={`${name}${!isGM && isCharacterHidden ? " (hidden)" : ""}`}

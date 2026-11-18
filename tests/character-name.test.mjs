@@ -63,3 +63,26 @@ test("character names truncate within the available space without shrinking cont
     if (isGM) assert.equal(visibility.props.sx.flexShrink, 0);
   }
 });
+
+test("avatar and name actions stop clicks from toggling the accordion", () => {
+  let visibilityToggles = 0;
+  let cameraCenters = 0;
+  const tree = CharacterName({
+    name: "Character", itemText: "", imageUrl: "", isGM: true,
+    isCharacterHidden: false, isVisibilityButtonDisabled: false,
+    counterData: { visible: true, horrorLimit: 0, damage: 0, limit: 1 },
+    onToggleVisibility: () => visibilityToggles++,
+    onCenterOnCharacter: () => cameraCenters++,
+  });
+  const [nameContainer] = tree.props.children;
+  const [avatar, labelContainer] = nameContainer.props.children;
+  const label = labelContainer.props.children[0];
+
+  for (const control of [avatar, label]) {
+    const event = { stopped: false, stopPropagation() { this.stopped = true; } };
+    control.props.onClick(event);
+    assert.equal(event.stopped, true);
+  }
+  assert.equal(visibilityToggles, 1);
+  assert.equal(cameraCenters, 1);
+});
