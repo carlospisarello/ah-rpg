@@ -2,16 +2,10 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import {
   Button,
-  Checkbox,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControl,
-  InputLabel,
-  ListItemText,
-  MenuItem,
-  Select,
   Stack,
 } from "@mui/material";
 import type { Character, GroupIcons, GroupNames, SceneState } from "../types";
@@ -23,9 +17,14 @@ import {
   updateScene,
 } from "../utils/metadata";
 import { addGroupToScene } from "../utils/structuredScene";
-import { GROUP_ICONS, getAllGroups, getGroupName } from "./CharacterGroup";
+import { getAllGroups } from "../domain/groups";
+import { GROUP_ICONS, getGroupName } from "../utils/groupPresentation";
 import { GroupNameField } from "./GroupNameField";
 import type { GroupNameForm } from "./GroupNameField";
+import {
+  GroupIconField,
+  GroupMembersField,
+} from "./GroupFormFields";
 
 interface CreateGroupDialogProps {
   characters: Character[];
@@ -46,7 +45,11 @@ export function CreateGroupDialog({
   scene,
   onClose,
 }: CreateGroupDialogProps) {
-  const { control, handleSubmit, formState: { isValid } } = useForm<GroupNameForm>({
+  const {
+    control,
+    handleSubmit,
+    formState: { isValid },
+  } = useForm<GroupNameForm>({
     defaultValues: { name: "" },
     mode: "onChange",
   });
@@ -75,60 +78,25 @@ export function CreateGroupDialog({
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <GroupNameField control={control} autoFocus />
-          <FormControl fullWidth>
-            <InputLabel id="new-group-icon-label">Icon</InputLabel>
-            <Select
-              labelId="new-group-icon-label"
-              label="Icon"
-              value={iconKey}
-              onChange={(e) => setIconKey(e.target.value)}
-            >
-              {Object.entries(GROUP_ICONS).map(([key, { label, Icon }]) => (
-                <MenuItem key={key} value={key}>
-                  <Stack direction="row" spacing={1} alignItems="center">
-                    <Icon />
-                    <span>{label}</span>
-                  </Stack>
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <FormControl fullWidth>
-            <InputLabel id="new-group-characters-label">Characters</InputLabel>
-            <Select
-              labelId="new-group-characters-label"
-              label="Characters"
-              multiple
-              value={memberIds}
-              onChange={(e) =>
-                setMemberIds(
-                  typeof e.target.value === "string"
-                    ? e.target.value.split(",")
-                    : e.target.value,
-                )
-              }
-              renderValue={(selected) => `${selected.length} selected`}
-            >
-              {characters.map((character) => {
-                const currentGroup = allGroups.find(
-                  (g) => g.id === getGroup(character),
-                );
-                return (
-                  <MenuItem key={character.id} value={character.id}>
-                    <Checkbox checked={memberIds.includes(character.id)} />
-                    <ListItemText
-                      primary={character.name}
-                      secondary={
-                        currentGroup
-                          ? getGroupName(currentGroup, groupNames)
-                          : undefined
-                      }
-                    />
-                  </MenuItem>
-                );
-              })}
-            </Select>
-          </FormControl>
+          <GroupIconField
+            labelId="new-group-icon-label"
+            value={iconKey}
+            onChange={setIconKey}
+          />
+          <GroupMembersField
+            labelId="new-group-characters-label"
+            characters={characters}
+            memberIds={memberIds}
+            onChange={setMemberIds}
+            getSecondaryLabel={(character) => {
+              const currentGroup = allGroups.find(
+                (group) => group.id === getGroup(character),
+              );
+              return currentGroup
+                ? getGroupName(currentGroup, groupNames)
+                : undefined;
+            }}
+          />
         </Stack>
       </DialogContent>
       <DialogActions>

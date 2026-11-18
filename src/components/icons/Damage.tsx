@@ -1,6 +1,7 @@
 import { SvgIcon } from "@mui/material";
+import type { SvgIconProps } from "@mui/material";
 
-export const DamageIcon = (props: any) => (
+export const DamageIcon = (props: SvgIconProps) => (
   <SvgIcon {...props}>
     <svg
       fill="currentColor"

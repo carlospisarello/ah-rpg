@@ -21,6 +21,7 @@ const mocks = {
       Button = "Button", IconButton = "IconButton", Select = "Select", MenuItem = "MenuItem",
       Typography = "Typography", ButtonGroup = "ButtonGroup", Stack = "Stack", Fab = "Fab";
   `,
+  "@owlbear-rodeo/sdk": `export default {};`,
   "./icons/Dice": `export const DiceIcon = "DiceIconNative";`,
   "@mui/icons-material/Close": `export default "CloseIcon";`,
   "./icons/Reset": `export const ResetIcon = "ResetIcon";`,
@@ -35,8 +36,10 @@ const mocks = {
   `,
   "./CharacterName": `export const CharacterName = "CharacterName";`,
   "./CounterIcons": `export const DamageIcon = "DamageIcon", DiceIcon = "DiceIcon", HorrorIcon = "HorrorIcon";`,
-  "./CharacterGroup": `
+  "../domain/groups": `
     export const getAllGroups = () => [];
+  `,
+  "../utils/groupPresentation": `
     export const getGroupIcon = () => null;
     export const getGroupName = () => "";
   `,
@@ -93,7 +96,7 @@ test("dice stay in one row below seven and split evenly into two rows from seven
     assert.equal(diceStack.props.spacing, 2);
     assert.deepEqual(rows.map((row) => row.props.children.length), sizes);
     assert.ok(rows.every((row) =>
-      row.props.direction === "row" && row.props.justifyContent === "space-around",
+      row.props.direction === "row" && row.props.justifyContent === "space-evenly",
     ));
     assert.deepEqual(
       rows.flatMap((row) => row.props.children.map((die) => die.key)),

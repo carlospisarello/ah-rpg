@@ -1,6 +1,7 @@
 import { SvgIcon } from "@mui/material";
+import type { SvgIconProps } from "@mui/material";
 
-export const ResetIcon = (props: any) => (
+export const ResetIcon = (props: SvgIconProps) => (
   <SvgIcon {...props}>
     <svg
       stroke="currentColor"

@@ -1,4 +1,3 @@
-import { useState, useEffect, useCallback } from "react";
 import {
   Card,
   CardContent,
@@ -11,27 +10,24 @@ import {
   ButtonGroup,
   Stack,
   Fab,
-  Box,
 } from "@mui/material";
 import OBR from "@owlbear-rodeo/sdk";
 import { DiceIcon as DiceIconNative } from "./icons/Dice";
 import CloseIcon from "@mui/icons-material/Close";
-import { ResetIcon } from "./icons/Reset";
-import type { Character, CounterData, GameState, Player } from "../types";
+import type { Character, GameState, Player } from "../types";
 import {
   GM_ASSIGNEE,
-  getCounterData,
-  updateCounterData,
   canPlayerInteract,
   canPlayerSeeCharacter,
   withDamagedDiceUsed,
-  withUnassignedOwner,
   UNASSIGNED_GROUP_ID,
 } from "../utils/metadata";
 import { CharacterName } from "./CharacterName";
 import { DamageIcon, DiceIcon, HorrorIcon } from "./CounterIcons";
-import { getAllGroups, getGroupIcon, getGroupName } from "./CharacterGroup";
-import type { CharacterGroupInfo } from "./CharacterGroup";
+import { getAllGroups } from "../domain/groups";
+import type { CharacterGroupInfo } from "../domain/groups";
+import { getGroupIcon, getGroupName } from "../utils/groupPresentation";
+import { useCharacterCounter } from "../hooks/useCharacterCounter";
 
 interface CharacterItemProps {
   character: Character;
@@ -53,31 +49,10 @@ function getAssigneeLabel(
 }
 
 export function CharacterItem({ character, gameState }: CharacterItemProps) {
-  const [counterData, setCounterData] = useState<CounterData | null>(null);
+  const { counterData, applyUpdates } = useCharacterCounter(character);
 
   const { isGM, players } = gameState;
   const currentPlayerId = gameState.currentPlayer?.id || "";
-
-  /** Persists the updates to the scene item and mirrors them in local state. */
-  const applyUpdates = useCallback(
-    async (updates: Partial<CounterData>) => {
-      await updateCounterData(character.id, updates);
-      setCounterData((prev) =>
-        prev ? { ...prev, ...withUnassignedOwner(updates) } : prev,
-      );
-    },
-    [character.id],
-  );
-
-  useEffect(() => {
-    getCounterData(character).then(setCounterData);
-  }, [character]);
-
-  // Hide the counter when its item becomes invisible
-  useEffect(() => {
-    if (!counterData || character.visible || !counterData.visible) return;
-    applyUpdates({ visible: false, wasVisible: true });
-  }, [character.visible, counterData, applyUpdates]);
 
   if (!counterData) {
     return (
@@ -101,12 +76,7 @@ export function CharacterItem({ character, gameState }: CharacterItemProps) {
 
   const handleLimitIncrement = async () => {
     if (!canInteract) return;
-    await updateCounterData(character.id, {
-      limit: counterData.limit + 1,
-    });
-    setCounterData((prev) =>
-      prev ? { ...prev, limit: prev.limit + 1 } : prev,
-    );
+    await applyUpdates({ limit: counterData.limit + 1 });
   };
 
   const handleLimitDecrement = async () => {
@@ -226,9 +196,7 @@ export function CharacterItem({ character, gameState }: CharacterItemProps) {
   };
 
   return (
-    <Card
-      variant="outlined"
-    >
+    <Card variant="outlined">
       <CardHeader
         sx={{ paddingBottom: 0, "& .MuiCardHeader-content": { minWidth: 0 } }}
         title={
@@ -254,13 +222,14 @@ export function CharacterItem({ character, gameState }: CharacterItemProps) {
         <Stack spacing={2} justifyContent="center">
           {/* Control Buttons */}
           {canInteract && (
-            <Stack direction="row" gap={1} alignItems="center" flexWrap={"wrap"}>
+            <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap">
               <Stack direction="row" spacing={1} flexGrow={1}>
                 <IconButton
                   color="secondary"
                   onClick={handleHorrorLimitReset}
+                  aria-label="Reset horror limit"
                 >
-                <HorrorIcon />
+                  <HorrorIcon />
                 </IconButton>
                 <ButtonGroup
                   size="small"
@@ -271,27 +240,24 @@ export function CharacterItem({ character, gameState }: CharacterItemProps) {
                   <Button
                     disabled={counterData.horrorLimit === 0}
                     onClick={handleHorrorLimitDecrement}
+                    aria-label="Decrease horror limit"
                   >
                     −
                   </Button>
                   <Button
                     disabled={counterData.horrorLimit >= counterData.limit}
                     onClick={handleHorrorLimitIncrement}
+                    aria-label="Increase horror limit"
                   >
                     +
                   </Button>
-                  {/* <Button
-                    disabled={counterData.horrorLimit === 0}
-                    onClick={handleHorrorLimitReset}
-                  >
-                    <ResetIcon />
-                  </Button> */}
                 </ButtonGroup>
               </Stack>
               <Stack direction="row" spacing={1} flexGrow={1}>
                 <IconButton
                   color="error"
                   onClick={handleDamageReset}
+                  aria-label="Reset damage"
                 >
                   <DamageIcon />
                 </IconButton>
@@ -304,12 +270,14 @@ export function CharacterItem({ character, gameState }: CharacterItemProps) {
                   <Button
                     disabled={counterData.damage === 0}
                     onClick={handleDamageDecrement}
+                    aria-label="Decrease damage"
                   >
                     −
                   </Button>
                   <Button
                     disabled={counterData.damage >= counterData.limit}
                     onClick={handleDamageIncrement}
+                    aria-label="Increase damage"
                   >
                     +
                   </Button>
@@ -320,6 +288,7 @@ export function CharacterItem({ character, gameState }: CharacterItemProps) {
                   onClick={handleUsedReset}
                   color="primary"
                   disabled={counterData.used.length === 0}
+                  aria-label="Reset spent dice"
                 >
                   <DiceIcon />
                 </IconButton>
@@ -332,10 +301,16 @@ export function CharacterItem({ character, gameState }: CharacterItemProps) {
                   <Button
                     onClick={handleLimitDecrement}
                     disabled={counterData.limit <= 1}
+                    aria-label="Decrease dice"
                   >
                     −
                   </Button>
-                  <Button onClick={handleLimitIncrement}>+</Button>
+                  <Button
+                    onClick={handleLimitIncrement}
+                    aria-label="Increase dice"
+                  >
+                    +
+                  </Button>
                 </ButtonGroup>
               </Stack>
             </Stack>
@@ -357,6 +332,8 @@ export function CharacterItem({ character, gameState }: CharacterItemProps) {
                       onClick={() => !isDamagedDie(i) && handleUsedToggle(i)}
                       sx={DIE_FAB_SX}
                       color={isDamagedDie(i) ? "error" : "primary"}
+                      aria-label={`Toggle die ${i + 1}`}
+                      aria-pressed={counterData.used.includes(i)}
                     >
                       <DieIcon
                         sx={DIE_ICON_SX}
@@ -375,6 +352,7 @@ export function CharacterItem({ character, gameState }: CharacterItemProps) {
               value={counterData.group}
               onChange={(e) => handleGroupChange(Number(e.target.value))}
               size="small"
+              inputProps={{ "aria-label": "Character group" }}
             >
               {getAllGroups(
                 gameState.scene.customGroups,
@@ -395,6 +373,7 @@ export function CharacterItem({ character, gameState }: CharacterItemProps) {
               value={counterData.assignedTo}
               onChange={(e) => handleAssignmentChange(e.target.value)}
               size="small"
+              inputProps={{ "aria-label": "Character assignee" }}
             >
               <MenuItem value={GM_ASSIGNEE}>GM</MenuItem>
               {players.map((player) => (

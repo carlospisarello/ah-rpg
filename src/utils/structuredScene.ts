@@ -1,5 +1,5 @@
 import type { SceneState } from "../types";
-import { CHARACTER_GROUPS } from "../components/CharacterGroup";
+import { CHARACTER_GROUPS } from "../domain/groups";
 
 /** A scene change, plus the groups whose spent dice must be refilled because of it */
 export interface SceneChange {
@@ -11,17 +11,17 @@ const DEFAULT_IDS = CHARACTER_GROUPS.map((group) => group.id);
 
 /** Drops unknown groups and appends the ones missing from the saved order, in their default order */
 export function normalizeScene(scene: SceneState): SceneState {
-  const ALL_IDS = [
+  const allIds = [
     ...DEFAULT_IDS.filter((id) => !scene.deletedGroups.includes(id)),
     ...scene.customGroups,
   ];
   const roundGroups = scene.active
-    ? scene.roundGroups.filter((id) => ALL_IDS.includes(id))
+    ? scene.roundGroups.filter((id) => allIds.includes(id))
     : [];
   const placed = [...roundGroups];
   const groupOrder: number[] = [];
-  for (const id of [...scene.groupOrder, ...ALL_IDS]) {
-    if (ALL_IDS.includes(id) && !placed.includes(id)) {
+  for (const id of [...scene.groupOrder, ...allIds]) {
+    if (allIds.includes(id) && !placed.includes(id)) {
       placed.push(id);
       groupOrder.push(id);
     }
@@ -40,7 +40,10 @@ export function startScene(
   selectedIds: number[],
 ): SceneChange {
   const { groupOrder } = normalizeScene({ ...scene, active: false });
-  const roundGroups = groupOrder.filter((id) => selectedIds.includes(id));
+  const availableIds = new Set(groupOrder);
+  const roundGroups = selectedIds.filter(
+    (id, index) => availableIds.has(id) && selectedIds.indexOf(id) === index,
+  );
   return {
     scene: {
       ...scene,
@@ -51,7 +54,7 @@ export function startScene(
       groupOrder: groupOrder.filter((id) => !roundGroups.includes(id)),
       customGroups: scene.customGroups,
     },
-    refillGroupIds: roundGroups,
+    refillGroupIds: roundGroups.slice(0, 1),
   };
 }
 
@@ -76,7 +79,7 @@ export function resetRounds(scene: SceneState): SceneChange {
   const { roundGroups } = normalizeScene(scene);
   return {
     scene: { ...scene, round: 1, turnGroup: roundGroups[0] ?? null },
-    refillGroupIds: roundGroups,
+    refillGroupIds: roundGroups.slice(0, 1),
   };
 }
 
@@ -88,12 +91,12 @@ export function nextTurn(scene: SceneState): SceneChange {
   if (index === roundGroups.length - 1) {
     return {
       scene: { ...scene, round: scene.round + 1, turnGroup: roundGroups[0] },
-      refillGroupIds: roundGroups,
+      refillGroupIds: roundGroups.slice(0, 1),
     };
   }
   return {
     scene: { ...scene, turnGroup: roundGroups[index + 1] },
-    refillGroupIds: [],
+    refillGroupIds: roundGroups.slice(index + 1, index + 2),
   };
 }
 
@@ -112,7 +115,7 @@ export function previousTurn(scene: SceneState): SceneChange {
   if (index > 0) {
     return {
       scene: { ...scene, turnGroup: roundGroups[index - 1] },
-      refillGroupIds: [],
+      refillGroupIds: roundGroups.slice(index - 1, index),
     };
   }
   return {
@@ -121,7 +124,7 @@ export function previousTurn(scene: SceneState): SceneChange {
       round: scene.round - 1,
       turnGroup: roundGroups[roundGroups.length - 1],
     },
-    refillGroupIds: roundGroups,
+    refillGroupIds: roundGroups.slice(-1),
   };
 }
 
@@ -169,7 +172,11 @@ export function moveGroupInScene(
 
   return {
     scene: { ...scene, roundGroups, groupOrder, turnGroup },
-    refillGroupIds: entered ? [movedId] : [],
+    refillGroupIds: entered
+      ? [movedId]
+      : left && turnGroup !== current.turnGroup && turnGroup !== null
+        ? [turnGroup]
+        : [],
   };
 }
 

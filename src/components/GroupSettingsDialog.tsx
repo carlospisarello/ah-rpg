@@ -1,19 +1,13 @@
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import {
   Alert,
   Button,
-  Checkbox,
   Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   DialogTitle,
-  FormControl,
-  InputLabel,
-  ListItemText,
-  MenuItem,
-  Select,
   Stack,
 } from "@mui/material";
 import type { Character, GroupIcons, GroupNames } from "../types";
@@ -24,16 +18,15 @@ import {
   updateGroupNames,
 } from "../utils/metadata";
 import { deleteGroup } from "../utils/deleteGroup";
-import {
-  getAllGroups,
-  GROUP_ICONS,
-  UNASSIGNED_GROUP,
-  getGroupIconKey,
-  getGroupName,
-} from "./CharacterGroup";
-import type { CharacterGroupInfo } from "./CharacterGroup";
+import { getAllGroups, UNASSIGNED_GROUP } from "../domain/groups";
+import type { CharacterGroupInfo } from "../domain/groups";
+import { getGroupIconKey, getGroupName } from "../utils/groupPresentation";
 import { GroupNameField } from "./GroupNameField";
 import type { GroupNameForm } from "./GroupNameField";
+import {
+  GroupIconField,
+  GroupMembersField,
+} from "./GroupFormFields";
 
 interface GroupSettingsDialogProps {
   group: CharacterGroupInfo;
@@ -61,7 +54,11 @@ export function GroupSettingsDialog({
 
   const initialIconKey = getGroupIconKey(group, groupIcons) ?? "";
   const [iconKey, setIconKey] = useState(initialIconKey);
-  const { control, handleSubmit, watch, formState: { isValid } } = useForm<GroupNameForm>({
+  const {
+    control,
+    handleSubmit,
+    formState: { isValid },
+  } = useForm<GroupNameForm>({
     defaultValues: { name: initialName },
     mode: "onChange",
   });
@@ -70,7 +67,8 @@ export function GroupSettingsDialog({
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const trimmedName = watch("name").trim();
+  const name = useWatch({ control, name: "name" });
+  const trimmedName = name.trim();
   const hasNameChange = trimmedName !== initialName;
   const hasIconChange = iconKey !== initialIconKey;
   const hasMembershipChange =
@@ -122,61 +120,26 @@ export function GroupSettingsDialog({
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <GroupNameField control={control} />
-          <FormControl fullWidth>
-            <InputLabel id="group-icon-label">Icon</InputLabel>
-            <Select
-              labelId="group-icon-label"
-              label="Icon"
-              value={iconKey}
-              onChange={(e) => setIconKey(e.target.value)}
-            >
-              {Object.entries(GROUP_ICONS).map(([key, { label, Icon }]) => (
-                <MenuItem key={key} value={key}>
-                  <Stack direction="row" spacing={1} alignItems="center">
-                    <Icon />
-                    <span>{label}</span>
-                  </Stack>
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <FormControl fullWidth>
-            <InputLabel id="group-characters-label">Characters</InputLabel>
-            <Select
-              labelId="group-characters-label"
-              label="Characters"
-              multiple
-              value={memberIds}
-              onChange={(e) =>
-                setMemberIds(
-                  typeof e.target.value === "string"
-                    ? e.target.value.split(",")
-                    : e.target.value,
-                )
-              }
-              renderValue={(selected) => `${selected.length} selected`}
-            >
-              {characters.map((character) => {
-                const currentGroup = getAllGroups(
-                  customGroups,
-                  deletedGroups,
-                ).find((g) => g.id === getGroup(character));
-                return (
-                  <MenuItem key={character.id} value={character.id}>
-                    <Checkbox checked={memberIds.includes(character.id)} />
-                    <ListItemText
-                      primary={character.name}
-                      secondary={
-                        currentGroup && currentGroup.id !== group.id
-                          ? getGroupName(currentGroup, groupNames)
-                          : undefined
-                      }
-                    />
-                  </MenuItem>
-                );
-              })}
-            </Select>
-          </FormControl>
+          <GroupIconField
+            labelId="group-icon-label"
+            value={iconKey}
+            onChange={setIconKey}
+          />
+          <GroupMembersField
+            labelId="group-characters-label"
+            characters={characters}
+            memberIds={memberIds}
+            onChange={setMemberIds}
+            getSecondaryLabel={(character) => {
+              const currentGroup = getAllGroups(
+                customGroups,
+                deletedGroups,
+              ).find((candidate) => candidate.id === getGroup(character));
+              return currentGroup && currentGroup.id !== group.id
+                ? getGroupName(currentGroup, groupNames)
+                : undefined;
+            }}
+          />
         </Stack>
       </DialogContent>
       <DialogActions>

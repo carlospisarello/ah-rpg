@@ -1,6 +1,7 @@
 import { SvgIcon } from "@mui/material";
+import type { SvgIconProps } from "@mui/material";
 
-export const DoomIcon = (props: any) => (
+export const DoomIcon = (props: SvgIconProps) => (
   <SvgIcon {...props}>
     <svg
       stroke="currentColor"

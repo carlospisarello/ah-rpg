@@ -1,6 +1,7 @@
 import { SvgIcon } from "@mui/material";
+import type { SvgIconProps } from "@mui/material";
 
-export const InvisibleIcon = (props: any) => (
+export const InvisibleIcon = (props: SvgIconProps) => (
   <SvgIcon {...props}>
     <svg
       stroke="currentColor"

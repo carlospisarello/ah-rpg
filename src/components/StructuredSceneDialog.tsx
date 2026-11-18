@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   Button,
   Checkbox,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -13,11 +14,8 @@ import {
 } from "@mui/material";
 import type { Character, GroupIcons, GroupNames } from "../types";
 import { getGroup, isCharacterVisible } from "../utils/metadata";
-import {
-  getCharacterGroups,
-  getGroupIcon,
-  getGroupName,
-} from "./CharacterGroup";
+import { getCharacterGroups } from "../domain/groups";
+import { getGroupIcon, getGroupName } from "../utils/groupPresentation";
 
 interface StructuredSceneDialogProps {
   characters: Character[];
@@ -28,6 +26,15 @@ interface StructuredSceneDialogProps {
   onAccept: (selectedIds: number[]) => void;
   onCancel: () => void;
 }
+
+const ordinal = (position: number) => {
+  const remainder = position % 100;
+  if (remainder >= 11 && remainder <= 13) return `${position}th`;
+  if (position % 10 === 1) return `${position}st`;
+  if (position % 10 === 2) return `${position}nd`;
+  if (position % 10 === 3) return `${position}rd`;
+  return `${position}th`;
+};
 
 export function StructuredSceneDialog({
   characters,
@@ -45,11 +52,18 @@ export function StructuredSceneDialog({
     setSelected((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
+  const selectedGroups = selected.flatMap((id) => {
+    const group = groups.find((candidate) => candidate.id === id);
+    return group ? [group] : [];
+  });
 
   return (
     <Dialog open onClose={onCancel} fullWidth maxWidth="xs">
       <DialogTitle>Start structured scene</DialogTitle>
       <DialogContent>
+        <Typography color="text.secondary" sx={{ mb: 2 }}>
+          Select groups in the order they should take their turns.
+        </Typography>
         <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
           <Button
             size="small"
@@ -63,7 +77,7 @@ export function StructuredSceneDialog({
         </Stack>
         <FormGroup>
           {groups.map((group) => {
-            const { id, defaultName } = group;
+            const { id } = group;
             const Icon = getGroupIcon(group, groupIcons);
             const groupCharacters = characters.filter(
               (character) => getGroup(character) === id,
@@ -71,6 +85,7 @@ export function StructuredSceneDialog({
             const hiddenCount = groupCharacters.filter(
               (character) => !isCharacterVisible(character),
             ).length;
+            const selectionIndex = selected.indexOf(id);
             return (
               <FormControlLabel
                 key={id}
@@ -82,9 +97,17 @@ export function StructuredSceneDialog({
                 }
                 label={
                   <Stack direction="row" spacing={1} alignItems="center">
+                    {selectionIndex >= 0 && (
+                      <Chip
+                        size="small"
+                        color="primary"
+                        label={ordinal(selectionIndex + 1)}
+                        aria-label={`${ordinal(selectionIndex + 1)} turn`}
+                      />
+                    )}
                     {Icon && <Icon />}
                     <Typography>
-                      {getGroupName({ id, defaultName }, groupNames)} (
+                      {getGroupName(group, groupNames)} (
                       {groupCharacters.length - hiddenCount}
                       {!!hiddenCount && `, ${hiddenCount} hidden`})
                     </Typography>
@@ -94,6 +117,40 @@ export function StructuredSceneDialog({
             );
           })}
         </FormGroup>
+        {selectedGroups.length > 0 && (
+          <Stack
+            spacing={1}
+            sx={{
+              mt: 2,
+              p: 1.5,
+              border: 1,
+              borderColor: "primary.main",
+              borderRadius: 1,
+            }}
+            aria-label="Turn order preview"
+          >
+            <Typography variant="subtitle2">Turn order</Typography>
+            {selectedGroups.map((group, index) => {
+              const Icon = getGroupIcon(group, groupIcons);
+              return (
+                <Stack
+                  key={group.id}
+                  direction="row"
+                  spacing={1}
+                  alignItems="center"
+                >
+                  <Chip
+                    size="small"
+                    color="primary"
+                    label={ordinal(index + 1)}
+                  />
+                  {Icon && <Icon />}
+                  <Typography>{getGroupName(group, groupNames)}</Typography>
+                </Stack>
+              );
+            })}
+          </Stack>
+        )}
       </DialogContent>
       <DialogActions>
         <Button onClick={onCancel}>Cancel</Button>

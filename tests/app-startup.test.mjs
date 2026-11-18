@@ -19,11 +19,14 @@ const mocks = {
     export const Box = "Box", CircularProgress = "CircularProgress",
       Alert = "Alert", Container = "Container";
   `,
-  "@owlbear-rodeo/sdk": `export default globalThis.__appTest.obr;`,
+  "@owlbear-rodeo/sdk": `
+    export const isImage = item => Boolean(item.text && item.image);
+    export default globalThis.__appTest.obr;
+  `,
   "./components/CharacterList": `export const CharacterList = "CharacterList";`,
   "./hooks/useReassignOrphanedCharacters": `export const useReassignOrphanedCharacters = () => {};`,
   "./hooks/useAssignDefaultGroups": `export const useAssignDefaultGroups = () => {};`,
-  "./utils/metadata": `
+  "../utils/metadata": `
     export const getGroupNames = (metadata) => metadata.names || {};
     export const getGroupIcons = (metadata) => metadata.icons || {};
     export const getScene = (metadata) => metadata.scene || {};
@@ -191,7 +194,10 @@ test("ignores an obsolete load and retains updates received during initializatio
   await flush();
   assert.equal(h.states[0], "ready");
   assert.equal(h.states[2].currentPlayer.id, "new-gm");
-  assert.deepEqual(h.states[2].characters, [characters[0]]);
+  assert.deepEqual(
+    h.states[2].characters.map((character) => character.id),
+    ["new"],
+  );
   assert.deepEqual(h.states[2].players, [{ id: "player" }]);
   assert.deepEqual(h.states[2].groupNames, { 1: "Updated" });
   assert.deepEqual(h.states[2].scene, { round: 2 });

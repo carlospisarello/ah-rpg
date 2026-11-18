@@ -2,16 +2,15 @@ import { useState, type DragEvent } from "react";
 import { Button, Container, Typography, Box, Stack } from "@mui/material";
 import type { Character, GameState } from "../types";
 import { CharacterItem } from "./CharacterItem";
+import { CharacterGroup } from "./CharacterGroup";
 import {
   getAllGroups,
   getCharacterGroups,
   getNextGroupId,
-  CharacterGroup,
   UNASSIGNED_GROUP,
-  getGroupIcon,
-  getGroupName,
-} from "./CharacterGroup";
-import type { CharacterGroupInfo } from "./CharacterGroup";
+} from "../domain/groups";
+import type { CharacterGroupInfo } from "../domain/groups";
+import { getGroupIcon, getGroupName } from "../utils/groupPresentation";
 import { StructuredSceneDialog } from "./StructuredSceneDialog";
 import { CreateGroupDialog } from "./CreateGroupDialog";
 import { GroupSettingsDialog } from "./GroupSettingsDialog";
@@ -94,10 +93,12 @@ export function CharacterList({ gameState }: CharacterListProps) {
   ).find((group) => group.id === editingGroupId);
 
   const scene = normalizeScene(gameState.scene);
-  const groupById = (id: number) =>
-    getCharacterGroups(scene.customGroups, scene.deletedGroups).find(
-      (group) => group.id === id,
-    ) as CharacterGroupInfo;
+  const groupsById = new Map(
+    getCharacterGroups(scene.customGroups, scene.deletedGroups).map((group) => [
+      group.id,
+      group,
+    ]),
+  );
 
   const applyChange = async ({
     scene: nextScene,
@@ -131,7 +132,7 @@ export function CharacterList({ gameState }: CharacterListProps) {
 
   const activeGroup =
     scene.active && scene.turnGroup !== null
-      ? groupById(scene.turnGroup)
+      ? groupsById.get(scene.turnGroup)
       : undefined;
 
   const renderGroup = (group: CharacterGroupInfo, zone: DropZone | null) => {
@@ -198,6 +199,11 @@ export function CharacterList({ gameState }: CharacterListProps) {
         )}
       </CharacterGroup>
     );
+  };
+
+  const renderGroupById = (id: number, zone: DropZone) => {
+    const group = groupsById.get(id);
+    return group ? renderGroup(group, zone) : null;
   };
 
   // The zones accept groups dropped on empty space, which sends them to the end
@@ -270,15 +276,16 @@ export function CharacterList({ gameState }: CharacterListProps) {
               </Typography>
             )}
             <Stack spacing={2}>
-              {scene.roundGroups.map((id) => renderGroup(groupById(id), "round"))}
+              {scene.roundGroups.map((id) => renderGroupById(id, "round"))}
             </Stack>
           </Stack>
         )}
-        <Stack spacing={2} 
+        <Stack
+          spacing={2}
           {...zoneProps("outside")}
           sx={{ outline: isZoneTarget("outside") ? "2px dashed" : "none" }}
         >
-          {scene.groupOrder.map((id) => renderGroup(groupById(id), "outside"))}
+          {scene.groupOrder.map((id) => renderGroupById(id, "outside"))}
           {renderGroup(UNASSIGNED_GROUP, null)}
         </Stack>
         {gameState.isGM && (

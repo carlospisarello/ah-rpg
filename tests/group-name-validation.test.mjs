@@ -15,12 +15,14 @@ const mocks = {
       FormControl = "FormControl", InputLabel = "InputLabel", ListItemText = "ListItemText",
       MenuItem = "MenuItem", Select = "Select", Stack = "Stack", TextField = "TextField";
   `,
-  "./CharacterGroup": `
+  "../utils/groupPresentation": `
     export const GROUP_ICONS = { clue: { label: "Clue", Icon: "Icon" } };
-    export const UNASSIGNED_GROUP = { id: 5 };
-    export const getAllGroups = () => [];
     export const getGroupName = (group, names) => names[group.id] ?? group.defaultName;
     export const getGroupIconKey = () => "clue";
+  `,
+  "../domain/groups": `
+    export const UNASSIGNED_GROUP = { id: 5 };
+    export const getAllGroups = () => [];
   `,
   "../utils/metadata": `
     export const getGroup = () => 5;

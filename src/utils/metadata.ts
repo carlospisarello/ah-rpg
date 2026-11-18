@@ -6,13 +6,12 @@ import type {
   GroupNames,
   SceneState,
 } from "../types";
+import { UNASSIGNED_GROUP_ID } from "../domain/groups";
+export { UNASSIGNED_GROUP_ID } from "../domain/groups";
 
 const METADATA_PREFIX = "ah-rpg-dice";
 
 export const GM_ASSIGNEE = "gm";
-
-/** The group of the characters that left their group, see UNASSIGNED_GROUP */
-export const UNASSIGNED_GROUP_ID = 5;
 
 /** Scene metadata, shared by every client in the scene */
 export const sceneMetadataKeys = {
@@ -90,10 +89,12 @@ const directFieldKeys = {
   group: metadataKeys.group,
 } as const;
 
-export const getAssignee = (character: Character): string =>
+type MetadataOwner = Pick<Character, "metadata">;
+
+export const getAssignee = (character: MetadataOwner): string =>
   (character.metadata?.[metadataKeys.assignment] as string) || GM_ASSIGNEE;
 
-export const getGroup = (character: Character): number =>
+export const getGroup = (character: MetadataOwner): number =>
   (character.metadata?.[metadataKeys.group] as number) || UNASSIGNED_GROUP_ID;
 
 export async function getCounterData(

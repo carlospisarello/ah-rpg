@@ -32,10 +32,11 @@ async function load(entry, mocks = {}) {
 
 const groupMock = `
   export const CHARACTER_GROUPS = [1, 2].map(id => ({ id }));
+  export const UNASSIGNED_GROUP_ID = 5;
 `;
 const { normalizeScene, removeGroupFromScene, startScene, endScene } = await load(
   "src/utils/structuredScene.ts",
-  { "../components/CharacterGroup": groupMock },
+  { "../domain/groups": groupMock },
 );
 const scene = (changes = {}) => ({
   active: true,
@@ -91,17 +92,14 @@ test("deleted default groups stay unavailable and deleted custom ids are not reu
     getCharacterGroups,
     getAllGroups,
     getNextGroupId,
-    getGroupIconKey,
-  } = await load("src/components/CharacterGroup.tsx", {
-    "@owlbear-rodeo/sdk": "export default {};",
-  });
+  } = await load("src/domain/groups.ts");
   const defaultGroups = getCharacterGroups([], []);
   assert.deepEqual(
     defaultGroups.map((group) => [group.id, group.defaultName]),
     [[1, "Investigators"], [2, "Enemies"]],
   );
   assert.deepEqual(
-    defaultGroups.map((group) => getGroupIconKey(group, {})),
+    defaultGroups.map((group) => group.defaultIconKey),
     ["clue", "doom"],
   );
   assert.deepEqual(getCharacterGroups([6], [1, 8]).map((group) => group.id), [2, 6]);
@@ -176,7 +174,7 @@ test("deletion moves members to unassigned with GM ownership and persists scene 
   };
   const { deleteGroup } = await load("src/utils/deleteGroup.ts", {
     "@owlbear-rodeo/sdk": "export default globalThis.__deleteTest;",
-    "../components/CharacterGroup": groupMock,
+    "../domain/groups": groupMock,
   });
   await deleteGroup(2);
   assert.equal(items[0].metadata[keys.group], 5);
@@ -208,7 +206,7 @@ test("a failed character update does not persist deletion", async () => {
   };
   const { deleteGroup } = await load("src/utils/deleteGroup.ts", {
     "@owlbear-rodeo/sdk": "export default globalThis.__deleteTest;",
-    "../components/CharacterGroup": groupMock,
+    "../domain/groups": groupMock,
   });
   await assert.rejects(deleteGroup(1), /update failed/);
   assert.equal(saved, false);
@@ -235,8 +233,9 @@ test("confirmation cancels without deleting and accept deletes only once", async
     react: "export const useState = initial => globalThis.__dialogTest.useState(initial);",
     "react-hook-form": `
       export const useForm = () => ({
-        control: {}, handleSubmit: fn => fn, watch: () => "Group", formState: { isValid: true },
+        control: {}, handleSubmit: fn => fn, formState: { isValid: true },
       });
+      export const useWatch = () => "Group";
       export const Controller = "Controller";
     `,
     "react/jsx-runtime": `
@@ -258,10 +257,12 @@ test("confirmation cancels without deleting and accept deletes only once", async
       export const updateGroupIcons = async () => {};
       export const updateGroupNames = async () => {};
     `,
-    "./CharacterGroup": `
+    "../domain/groups": `
       export const getAllGroups = () => [];
-      export const GROUP_ICONS = {};
       export const UNASSIGNED_GROUP = { id: 5 };
+    `,
+    "../utils/groupPresentation": `
+      export const GROUP_ICONS = {};
       export const getGroupIconKey = () => "";
       export const getGroupName = () => "Group";
     `,

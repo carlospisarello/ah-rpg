@@ -9,7 +9,10 @@ const mocks = {
     export const jsx = (type, props) => ({ type, props });
     export const jsxs = jsx;
   `,
-  "@mui/material": `export const IconButton = "IconButton", Stack = "Stack", Typography = "Typography";`,
+  "@mui/material": `
+    export const Avatar = "Avatar", Box = "Box", ButtonBase = "ButtonBase",
+      IconButton = "IconButton", Stack = "Stack", Typography = "Typography";
+  `,
   "@mui/icons-material/Visibility": `export default "Visibility";`,
   "@mui/icons-material/VisibilityOff": `export default "VisibilityOff";`,
   "./icons/Visible": `export const VisibleIcon = "VisibleIcon";`,
@@ -49,7 +52,8 @@ test("character names truncate within the available space without shrinking cont
       onToggleVisibility: () => {},
     });
     const [nameContainer, stats] = tree.props.children;
-    const [visibility, label] = nameContainer.props.children;
+    const [visibility, labelContainer] = nameContainer.props.children;
+    const label = labelContainer.props.children[0];
     assert.equal(nameContainer.props.sx.minWidth, 0);
     assert.equal(nameContainer.props.sx.flex, 1);
     assert.equal(label.props.noWrap, true);

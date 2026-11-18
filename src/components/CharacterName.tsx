@@ -54,7 +54,13 @@ export function CharacterName({
       alignItems="center"
       justifyContent="space-between"
     >
-      <Stack direction="row" spacing={1} alignItems="center" gap={1} sx={{ minWidth: 0, flex: 1 }}>
+      <Stack
+        direction="row"
+        spacing={1}
+        alignItems="center"
+        gap={1}
+        sx={{ minWidth: 0, flex: 1 }}
+      >
         {isGM ? (
           <ButtonBase
             onClick={onToggleVisibility}
@@ -100,6 +106,7 @@ export function CharacterName({
           {/* Text added with the Text tool in the scene (empty by default) */}
           <Typography
             component="button"
+            type="button"
             variant="h6"
             noWrap
             onClick={onCenterOnCharacter}
@@ -132,7 +139,12 @@ export function CharacterName({
           )}
         </Stack>
       </Stack>
-      <Stack direction="row" spacing={1} alignItems="center" sx={{ flexShrink: 0 }}>
+      <Stack
+        direction="row"
+        spacing={1}
+        alignItems="center"
+        sx={{ flexShrink: 0 }}
+      >
         <HorrorIcon />
         <Typography>{counterData.horrorLimit}</Typography>
         <DamageIcon />
